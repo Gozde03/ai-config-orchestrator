@@ -1,3 +1,4 @@
+ > Fully local. No external LLM APIs are used.
 # AI Config Orchestrator (Local LLM + Schema Safety)
 
 Safely update microservice configuration values using natural language.
