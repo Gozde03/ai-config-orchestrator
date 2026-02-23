@@ -1,0 +1,88 @@
+services:
+  schema-server:
+    build: ./schema-server
+    command: ["python", "main.py", "--schema-dir", "/data/schemas", "--listen", "0.0.0.0:5001"]
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./data:/data:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/chat').read(); print('ok')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  values-server:
+    build: ./values-server
+    command: ["python", "main.py", "--values-dir", "/data/values", "--listen", "0.0.0.0:5002"]
+    ports:
+      - "5002:5002"
+    volumes:
+      - ./data:/data:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5002/chat').read(); print('ok')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "sh", "-lc", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-time init container: ensures the model exists on first run.
+  # Safe to keep; it will be a no-op if the model is already present.
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-lc"]
+    command:
+      - |
+        set -e
+        if ollama list 2>/dev/null | grep -q "qwen2.5:3b-instruct"; then
+          echo "Model already present: qwen2.5:3b-instruct"
+          exit 0
+        fi
+        echo "Pulling model: qwen2.5:3b-instruct"
+        ollama pull qwen2.5:3b-instruct
+    restart: "no"
+
+  bot-server:
+    build: ./bot-server
+    environment:
+      SCHEMA_SERVICE_URL: http://schema-server:5001
+      VALUES_SERVICE_URL: http://values-server:5002
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen2.5:3b-instruct
+    command: ["python", "main.py", "--listen", "0.0.0.0:5003"]
+    ports:
+      - "5003:5003"
+    depends_on:
+      schema-server:
+        condition: service_healthy
+      values-server:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  ollama:
