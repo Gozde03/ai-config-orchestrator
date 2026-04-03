@@ -4,7 +4,7 @@
 Safely update microservice configuration values using natural language.
 
 AI Config Orchestrator is a local, AI-assisted configuration management system that:
-- interprets a natural language request (e.g. "set tournament service memory to 1024mb"),
+- interprets a natural language request (e.g. "set service memory to 1024mb"),
 - generates a minimal JSON PATCH (deterministic first, LLM fallback),
 - deep-merges it into the current configuration,
 - validates the final result against JSON Schema (Draft 2020-12),
@@ -50,7 +50,7 @@ All services are containerized and orchestrated via Docker Compose.
 
 ## End-to-End Flow
 
-1. Identify target application: `chat` | `matchmaking` | `tournament`
+1. Identify the target service configuration
 2. Fetch schema + current configuration
 3. Generate PATCH
    - Deterministic regex patch for known patterns (memory, CPU, env updates)
@@ -81,12 +81,12 @@ You should see published ports similar to:
 
 > Requirements: Docker + Docker Compose installed.
 
-### 1) Valid request: set tournament memory (deterministic)
+### 1) Valid request: update memory configuration
 
 ```bash
 curl -sS -X POST http://localhost:5003/message \
   -H "Content-Type: application/json" \
-  -d '{"input":"set tournament service memory to 1024mb"}' \
+  -d '{"input":"set service memory to 1024mb"}' \
 | python3 -m json.tool | head -n 60
 ```
 
@@ -101,30 +101,30 @@ Optional verification:
 ```bash
 curl -sS -X POST http://localhost:5003/message \
   -H "Content-Type: application/json" \
-  -d '{"input":"set tournament service memory to 1024mb"}' > /tmp/out.json
+  -d '{"input":"set service memory to 1024mb"}' > /tmp/out.json
 
 jq '.. | select(type=="object" and has("limitMiB") and has("requestMiB"))' /tmp/out.json
 ```
 
-### 2) Valid request: lower CPU limit of chat to 80%
+### 2) Valid request: lower CPU limit of a service
 
 ```bash
 curl -sS -X POST http://localhost:5003/message \
   -H "Content-Type: application/json" \
-  -d '{"input":"lower cpu limit of chat service to %80"}' \
+  -d '{"input":"lower cpu limit of service to 80 percent"}' \
 | python3 -m json.tool | head -n 80
 ```
 
 Expected:
 - HTTP 200
-- `workloads.deployments.chat.containers.chat.resources.cpu.limitMilliCPU` is updated.
+- The relevant CPU limit field is updated in the returned configuration.
 
-### 3) Invalid app: payment (should return 404)
+### 3) Invalid target example (should return 404)
 
 ```bash
 curl -sS -i -X POST http://localhost:5003/message \
   -H "Content-Type: application/json" \
-  -d '{"input":"set payment service memory to 256mb"}' \
+  -d '{"input":"set unknown service memory to 256mb"}' \
 | head -n 30
 ```
 
@@ -194,4 +194,4 @@ Then retry the tests.
 
 ---
 
-This project demonstrates production-oriented thinking in AI-assisted configuration management systems.
+This project demonstrates a local prototype for AI-assisted configuration orchestration.
