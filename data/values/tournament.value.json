@@ -141,7 +141,7 @@
         },
         "permissions": {
           "serviceAccount": {
-            "iamRole": "arn:aws:iam::111111111111:role/kubernetes-test-tournament"
+            "iamRole": "arn:aws:iam::123456789012:role/example-role"
           }
         },
         "storages": {
