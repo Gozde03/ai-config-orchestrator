@@ -2,7 +2,7 @@
   "ingresses": {
     "nginxes": {
       "loadbalancer": {
-        "hostname": "matchmaking-dev.peak.com",
+        "hostname": "service-dev.example.com",
         "configurationSnippet": "",
         "proxy": {
           "bodySize": 1,
@@ -23,7 +23,7 @@
   },
   "services": {
     "natives": {
-      "matchmaking": {
+      "service": {
         "ports": {
           "http": {
             "name": "http",
@@ -39,15 +39,15 @@
   },
   "workloads": {
     "deployments": {
-      "matchmaking": {
+      "service": {
         "readinessGate": {
           "enabled": false
         },
         "containers": {
-          "matchmaking": {
-            "image": "matchmaking:1.2.3",
+          "service": {
+            "image": "service:1.0.0",
             "envs": {
-              "GAME_NAME": "toonblast"
+              "GAME_NAME": "sample-game"
             },
             "ports": {
               "http": {
@@ -164,7 +164,7 @@
     "jobs": {}
   },
   "storages": {},
-  "serviceGroup": "matchmaking",
+  "serviceGroup": "service-group",
   "serviceEnv": "test",
-  "namespace": "toon"
+  "namespace": "sample-namespace"
 }
